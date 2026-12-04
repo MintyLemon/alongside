@@ -58,7 +58,13 @@ npm run dev
 
 Open [http://127.0.0.1:43123](http://127.0.0.1:43123).
 
-`db:setup` pushes the schema and reseeds. `npm run db:seed` alone wipes the database and loads the demo again. Don't run it against a database that has real accounts you want to keep.
+`db:setup` creates the tables and loads demo people. It is for a local demo only. `npm run db:seed` wipes every user and reloads that demo. Do not run either against a database you want to keep.
+
+To create or update the schema without deleting anything and without loading demo data, use:
+
+```bash
+npm run db:migrate
+```
 
 ### Demo accounts
 
@@ -78,38 +84,38 @@ Try this path: sign in as Victor, open **Japan, sometime next summer**, and look
 
 ## Environment variables
 
+These three are the only variables the app requires. Vercel also sets `VERCEL_URL` on each deployment; when it is present, that host is trusted for sign-in. You do not need to add it yourself.
+
 | Name | Required | Purpose |
 | --- | --- | --- |
-| `DATABASE_URL` | Yes | Postgres connection string. On Vercel, use the Neon **pooled** URL. |
+| `DATABASE_URL` | Yes | Postgres connection string. On Vercel, use the Neon **pooled** URL (the host contains `-pooler`). The app accepts `sslmode=require` and `channel_binding=require` on that URL. |
 | `BETTER_AUTH_SECRET` | Yes | Long random string. `openssl rand -base64 32` |
-| `BETTER_AUTH_URL` | Local and Production | Public origin, such as `http://127.0.0.1:43123` or `https://your-domain`. Leave **unset** on Vercel Preview so each preview URL can sign in. |
+| `BETTER_AUTH_URL` | Yes in production | Public origin, with scheme, and no trailing path. Local: `http://127.0.0.1:43123`. Production: `https://your-domain.vercel.app` or your custom domain. |
 
-Next.js reads `.env.local`. Scripts load it with dotenv. Do not commit `.env.local`.
+No other env vars are read. Next.js reads `.env.local` when that file exists. Do not commit it. A `DATABASE_URL` already exported in the shell is what `npm run db:migrate` uses, so a local `.env.local` does not redirect a production migrate.
 
-## Deploy on Vercel
+## Deploy with the Vercel CLI
 
-1. Push this repo to GitHub and import it as a Vercel project. Framework preset: Next.js. No custom build command.
-2. Add Neon from the [Vercel Marketplace](https://vercel.com/marketplace):
+Hobby projects cannot Git-deploy this Origin repo. From the machine that has the Vercel token:
 
-   ```bash
-   vercel link
-   vercel integration add neon
-   vercel env pull .env.local --yes
-   ```
-
-   That injects `DATABASE_URL`. Use the pooled connection string (the host contains `-pooler`) so serverless instances don't exhaust connections.
-3. In the Vercel project settings, add:
-   - `BETTER_AUTH_SECRET` for Production, Preview, and Development
-   - `BETTER_AUTH_URL` for **Production only**, set to `https://your-domain`
-   - Leave `BETTER_AUTH_URL` empty for Preview
-4. Create the tables against that database from your machine:
+1. Create a Neon database (Vercel Marketplace or the Neon console) and copy both connection strings. The app runtime wants the **pooled** URL. Schema changes want the **direct** URL (no `-pooler`), because the pooler can reject migration locks.
+2. Set the three variables on the Vercel project for Production:
 
    ```bash
-   DATABASE_URL="postgresql://…-pooler…" npm run db:push
+   vercel env add DATABASE_URL production
+   vercel env add BETTER_AUTH_SECRET production
+   vercel env add BETTER_AUTH_URL production
    ```
 
-   Optional, for a first look with the demo people: `DATABASE_URL="…" npm run db:seed`. Skip that once real people sign up. Seed deletes every user.
-5. Deploy. Production builds need `DATABASE_URL` available at build time because the auth client is created when the server starts.
+   `DATABASE_URL` here is the pooled Neon URL. `BETTER_AUTH_URL` is the origin you will serve, such as `https://your-project.vercel.app`.
+3. Apply the schema. This creates tables on an empty database and, on later runs, applies only new migration files. It does not delete rows and it does not load demo data.
+
+   ```bash
+   DATABASE_URL="postgresql://…direct-host…/neondb?sslmode=require" npm run db:migrate
+   ```
+
+   Running it again is a no-op once those migrations are recorded. Do not use `npm run db:setup` or `npm run db:seed` on this database. Both replace the demo by deleting users.
+4. Build and deploy. `next build` needs the same three variables present. Vercel injects the Production values during `vercel deploy --prod`.
 
 The calendar feed is `https://your-domain/api/cal/<token>`. Each person finds their token under Settings. Regenerating it breaks the old subscription, which is what you want if the link leaked.
 
@@ -119,10 +125,11 @@ The calendar feed is `https://your-domain/api/cal/<token>`. Each person finds th
 | --- | --- |
 | `npm run dev` | Dev server on port 43123 |
 | `npm run build` / `npm start` | Production build and server |
-| `npm run db:push` | Apply the Drizzle schema |
-| `npm run db:seed` | Reset and load demo data |
-| `npm run db:setup` | Push, then seed |
-| `npm test` | Overlap rules and ICS formatting |
+| `npm run db:migrate` | Apply committed SQL migrations. Safe on an empty or already-migrated database. Does not seed or delete rows. |
+| `npm run db:push` | Local only. Pushes the schema and can drop columns. |
+| `npm run db:seed` | Deletes every user and loads demo data. |
+| `npm run db:setup` | Local demo only: `db:push`, then `db:seed`. |
+| `npm test` | Overlap rules, ICS formatting, and database URL handling |
 | `npm run lint` | ESLint |
 
 ## Left for a later version

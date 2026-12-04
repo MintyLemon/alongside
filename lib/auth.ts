@@ -46,15 +46,14 @@ export const auth = betterAuth({
     max: 60,
   },
   trustedOrigins: (request) => {
-    const origin = request?.headers.get("origin") ?? undefined;
+    const vercelHost = process.env.VERCEL_URL;
     const shared = [
       process.env.BETTER_AUTH_URL,
-      "http://127.0.0.1:43123",
-      "http://localhost:43123",
+      vercelHost ? `https://${vercelHost.replace(/^https?:\/\//, "")}` : undefined,
       "https://*.vercel.app",
     ];
-    if (process.env.NODE_ENV !== "production" && origin) {
-      return [...shared, origin];
+    if (process.env.NODE_ENV !== "production") {
+      return [...shared, "http://127.0.0.1:43123", "http://localhost:43123", request?.headers.get("origin")];
     }
     return shared;
   },
