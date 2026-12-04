@@ -66,6 +66,14 @@ export function monthLabel(month: string) {
   return `${MONTHS_LONG[monthNumber - 1]} ${year}`;
 }
 
+/** Month name for prev/next controls. The year is included only when it differs from the month on screen. */
+export function monthNavLabel(month: string, relativeTo: string) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  const [relativeYear] = relativeTo.split("-").map(Number);
+  const name = MONTHS_LONG[monthNumber - 1];
+  return year === relativeYear ? name : `${name} ${year}`;
+}
+
 export function daysInMonthGrid(month: string) {
   const [year, monthNumber] = month.split("-").map(Number);
   const count = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
