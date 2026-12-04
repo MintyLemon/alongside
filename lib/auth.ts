@@ -4,9 +4,29 @@ import { nextCookies } from "better-auth/next-js";
 import { eq } from "drizzle-orm";
 import { getDb } from "./db";
 import { googleCredentials } from "./google";
+import { INVITE_COOKIE } from "./invite";
+import { ensureOpenInvite, fulfillInvites } from "./invites";
 import * as schema from "./schema";
 import { user } from "./schema";
 import { generateIcsToken } from "./tokens";
+
+type InviteContext = {
+  getCookie: (key: string) => string | null;
+  setCookie: (key: string, value: string, options?: { maxAge?: number; path?: string }) => unknown;
+} | null;
+
+async function fulfillFromRequest(userId: string, email: string | null | undefined, context: InviteContext) {
+  try {
+    await ensureOpenInvite(userId);
+    const token = context?.getCookie(INVITE_COOKIE) ?? null;
+    const result = await fulfillInvites({ userId, email: email ?? "", token });
+    if (token && (result.names.length > 0 || result.self || result.invalid || result.expired || result.blocked)) {
+      context?.setCookie(INVITE_COOKIE, "", { maxAge: 0, path: "/" });
+    }
+  } catch (error) {
+    console.error("Could not accept an invite.", error);
+  }
+}
 
 const db = getDb();
 const google = googleCredentials();
@@ -87,12 +107,26 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
-        after: async (created) => {
-          if (created.icsToken) return;
-          await getDb()
-            .update(user)
-            .set({ icsToken: generateIcsToken() })
-            .where(eq(user.id, created.id));
+        after: async (created, context) => {
+          if (!created.icsToken) {
+            await getDb()
+              .update(user)
+              .set({ icsToken: generateIcsToken() })
+              .where(eq(user.id, created.id));
+          }
+          await fulfillFromRequest(created.id, created.email, context);
+        },
+      },
+    },
+    session: {
+      create: {
+        after: async (created, context) => {
+          const [row] = await getDb()
+            .select({ email: user.email })
+            .from(user)
+            .where(eq(user.id, created.userId))
+            .limit(1);
+          await fulfillFromRequest(created.userId, row?.email, context);
         },
       },
     },

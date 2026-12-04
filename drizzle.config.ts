@@ -1,9 +1,11 @@
 import { config } from "dotenv";
 import { defineConfig } from "drizzle-kit";
+import { migrateDatabaseUrl } from "./lib/database-url";
 
-// A DATABASE_URL already in the environment wins, so a production migrate
-// does not pick up a local .env.local by accident.
-if (!process.env.DATABASE_URL) {
+// An already-exported database URL wins, so a production migrate does not
+// pick up a local .env.local by accident. DATABASE_URL_UNPOOLED is preferred
+// when both are present (the Vercel production build has both).
+if (!migrateDatabaseUrl()) {
   config({ path: ".env.local" });
 }
 
@@ -12,6 +14,6 @@ export default defineConfig({
   out: "./drizzle",
   dialect: "postgresql",
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? "",
+    url: migrateDatabaseUrl(),
   },
 });

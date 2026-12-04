@@ -2,6 +2,7 @@ import { SignInForm } from "@/components/auth-forms";
 import { Wordmark } from "@/components/wordmark";
 import { isDemoMode } from "@/lib/demo-mode";
 import { googleSignInMessage, isGoogleAuthConfigured } from "@/lib/google";
+import { inviteTokenFromQuery } from "@/lib/invite";
 import { getCurrentUser } from "@/lib/session";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -12,10 +13,11 @@ export const metadata = { title: "Sign in" };
 async function Gate({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string | string[] | undefined }>;
+  searchParams: Promise<{ error?: string | string[] | undefined; invite?: string | string[] | undefined }>;
 }) {
   const params = await searchParams;
   const googleError = googleSignInMessage(typeof params.error === "string" ? params.error : null);
+  const inviteToken = inviteTokenFromQuery(params.invite);
   const user = await getCurrentUser();
   if (user) redirect("/home");
   const demoEnabled = isDemoMode();
@@ -38,10 +40,11 @@ async function Gate({
           googleEnabled={isGoogleAuthConfigured()}
           demoEnabled={demoEnabled}
           googleError={googleError}
+          inviteToken={inviteToken}
         />
         <p className="mt-4 text-sm text-muted-foreground">
           New here?{" "}
-          <Link href="/sign-up" className="font-medium text-foreground">
+          <Link href={inviteToken ? `/sign-up?invite=${inviteToken}` : "/sign-up"} className="font-medium text-foreground">
             Create a calendar
           </Link>
         </p>
@@ -53,7 +56,7 @@ async function Gate({
 export default function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string | string[] | undefined }>;
+  searchParams: Promise<{ error?: string | string[] | undefined; invite?: string | string[] | undefined }>;
 }) {
   return (
     <Suspense>

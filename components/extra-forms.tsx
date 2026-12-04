@@ -2,6 +2,7 @@
 
 import { CityPicker } from "@/components/city-picker";
 import { Field, FormError, TextField } from "@/components/fields";
+import { InviteLinkPanel } from "@/components/invite-link";
 import { Button } from "@/components/ui/button";
 import { createGroup, markRange, renameGroup, sendFriendRequest, updateProfile } from "@/lib/actions";
 import type { ActionState } from "@/lib/types";
@@ -56,7 +57,16 @@ export function FriendRequestForm() {
   return (
     <form action={action} className="grid gap-3">
       <FormError message={state?.error} />
-      <Field label="Their email" hint="They have to already be on Alongside. You both have to say yes.">
+      {state?.inviteUrl ? (
+        <InviteLinkPanel
+          url={state.inviteUrl}
+          message="Send this to them. When they join, you'll be connected."
+        />
+      ) : null}
+      <Field
+        label="Their email"
+        hint="If they already have an account, you both have to say yes. If they don't, you'll get a link to send them."
+      >
         <TextField name="email" type="email" required placeholder="friend@email.com" />
       </Field>
       <Button type="submit" disabled={pending} className="h-10 w-fit px-4">

@@ -1,4 +1,4 @@
-export type ActionState = { error: string } | null;
+export type ActionState = { error?: string; inviteUrl?: string } | null;
 
 export type RsvpStatus = "in" | "interested" | "out";
 export type InterestStatus = "in" | "interested" | "pass";

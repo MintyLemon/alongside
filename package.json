@@ -11,7 +11,7 @@
     "db:push": "drizzle-kit push --force",
     "db:seed": "tsx scripts/seed.ts",
     "db:setup": "drizzle-kit push --force && tsx scripts/seed.ts",
-    "test": "tsx --test lib/overlap.test.ts lib/ics.test.ts lib/database-url.test.ts lib/auth-flags.test.ts lib/dates.test.ts lib/cities.test.ts"
+    "test": "tsx --test lib/overlap.test.ts lib/ics.test.ts lib/database-url.test.ts lib/auth-flags.test.ts lib/dates.test.ts lib/cities.test.ts lib/invite.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

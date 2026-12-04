@@ -34,3 +34,14 @@ export function normalizeDatabaseUrl(url: string) {
 export function usesConnectionPooler(url: string) {
   return databaseHostname(url).includes("-pooler");
 }
+
+/**
+ * Migrations need a direct connection. Neon on Vercel sets
+ * DATABASE_URL_UNPOOLED beside the pooled DATABASE_URL the app uses at runtime.
+ * A one-off migrate that only has DATABASE_URL still works.
+ */
+export function migrateDatabaseUrl(env: Record<string, string | undefined> = process.env) {
+  const unpooled = env.DATABASE_URL_UNPOOLED?.trim();
+  if (unpooled) return unpooled;
+  return env.DATABASE_URL?.trim() ?? "";
+}
