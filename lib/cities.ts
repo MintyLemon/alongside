@@ -60,6 +60,16 @@ export type CityOption = {
   countryCode: string;
 };
 
+/** Compact label: "City, Region", or "City, Country" when there is no region. */
+export function shortCityLabel(label: string) {
+  const parts = label
+    .split(",")
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+  if (parts.length >= 3) return parts.slice(0, -1).join(", ");
+  return parts.join(", ");
+}
+
 export function normalizeCityQuery(value: string) {
   const query = value.trim().replace(/\s+/g, " ");
   if (query.length < 2 || query.length > 80) return null;

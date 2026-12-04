@@ -1,5 +1,6 @@
 import { Avatar } from "@/components/avatar";
 import { FriendRequestForm, NewCircleForm } from "@/components/extra-forms";
+import { shortCityLabel } from "@/lib/cities";
 import { acceptFriend, blockFriend, declineFriend, removeFriend, unblockFriend } from "@/lib/actions";
 import { listFriendEdges, listGroups } from "@/lib/data";
 import { requireUser } from "@/lib/session";
@@ -31,7 +32,7 @@ export default async function FriendsPage() {
           {incoming.map((edge) => (
             <div key={edge.friendshipId} className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-card px-4 py-3">
               <PersonLine name={edge.person.name} city={edge.person.city} />
-              <div className="flex gap-2">
+              <div className="flex shrink-0 gap-2">
                 <form action={acceptFriend}>
                   <input type="hidden" name="id" value={edge.friendshipId} />
                   <button type="submit" className="rounded-full bg-foreground px-3 py-1.5 text-sm text-background">
@@ -57,7 +58,7 @@ export default async function FriendsPage() {
           friends.map((edge) => (
             <div key={edge.friendshipId} className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-border bg-card px-4 py-3">
               <PersonLine name={edge.person.name} city={edge.person.city} />
-              <div className="flex gap-3 text-sm">
+              <div className="flex shrink-0 gap-3 text-sm">
                 <form action={blockFriend}>
                   <input type="hidden" name="userId" value={edge.person.id} />
                   <button type="submit" className="text-muted-foreground hover:text-foreground">
@@ -125,7 +126,7 @@ export default async function FriendsPage() {
           {blocked.map((edge) => (
             <div key={edge.friendshipId} className="flex items-center justify-between rounded-3xl bg-card px-4 py-3">
               <PersonLine name={edge.person.name} city={edge.person.city} />
-              <form action={unblockFriend}>
+              <form action={unblockFriend} className="shrink-0">
                 <input type="hidden" name="userId" value={edge.person.id} />
                 <button type="submit" className="text-sm">
                   Unblock
@@ -141,11 +142,17 @@ export default async function FriendsPage() {
 
 function PersonLine({ name, city }: { name: string; city: string | null }) {
   return (
-    <span className="flex items-center gap-3">
+    <span className="flex min-w-0 flex-1 items-center gap-3">
       <Avatar name={name} />
-      <span>
-        <span className="block text-sm font-medium">{name}</span>
-        {city ? <span className="block text-xs text-muted-foreground">{city}</span> : null}
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-medium" title={name}>
+          {name}
+        </span>
+        {city ? (
+          <span className="block truncate text-xs text-muted-foreground" title={city}>
+            {shortCityLabel(city)}
+          </span>
+        ) : null}
       </span>
     </span>
   );

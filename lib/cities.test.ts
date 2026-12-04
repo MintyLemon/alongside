@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { chosenCityFromForm, citiesFromGeocode, cityLabel, normalizeCityQuery } from "./cities";
+import { chosenCityFromForm, citiesFromGeocode, cityLabel, normalizeCityQuery, shortCityLabel } from "./cities";
 
 describe("city labels", () => {
   it("formats a US city as City, ST, Country", () => {
@@ -24,6 +24,19 @@ describe("city labels", () => {
 
   it("drops a repeated region name", () => {
     assert.equal(cityLabel({ name: "Singapore", admin1: "Singapore", country: "Singapore", countryCode: "SG" }), "Singapore");
+  });
+});
+
+describe("short city labels", () => {
+  it("drops the country when a region is present", () => {
+    assert.equal(shortCityLabel("New York, NY, United States"), "New York, NY");
+    assert.equal(shortCityLabel("Paris, Île-de-France Region, France"), "Paris, Île-de-France Region");
+  });
+
+  it("keeps City, Country when there is no region", () => {
+    assert.equal(shortCityLabel("Reykjavik, Iceland"), "Reykjavik, Iceland");
+    assert.equal(shortCityLabel("Singapore"), "Singapore");
+    assert.equal(shortCityLabel("Brooklyn, NY"), "Brooklyn, NY");
   });
 });
 
