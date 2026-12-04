@@ -35,10 +35,10 @@ export default function LandingPage() {
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button nativeButton={false} render={<Link href="/sign-up" />} className="h-11 px-5">
-              Create your calendar
+              Sign up — it&apos;s free
             </Button>
             <Button variant="outline" nativeButton={false} render={<Link href="/sign-in" />} className="h-11 bg-card px-5">
-              Try the demo
+              Sign in
             </Button>
           </div>
           <dl className="mt-12 grid gap-6 sm:grid-cols-3">
@@ -75,14 +75,13 @@ export default function LandingPage() {
             ))}
           </ul>
           <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-            A preview of the free-time view. The demo calendar has the real version, including the weekends that are
-            already booked.
+            A look at the free-time view. Open weekends and booked days show up once a circle marks them.
           </p>
         </aside>
       </main>
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border py-5 text-sm text-muted-foreground">
         <p>Website first. The group chat can rest.</p>
-        <p>Times in the demo are Eastern.</p>
+        <p>Times are shown in Eastern Time.</p>
       </footer>
     </div>
   );
