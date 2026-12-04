@@ -2,6 +2,7 @@
 
 import { Avatar } from "@/components/avatar";
 import { Wordmark } from "@/components/wordmark";
+import { shortCityLabel } from "@/lib/cities";
 import { CalendarDays, House, Plane, Settings, SunMedium, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -95,13 +96,17 @@ export function AppNav({
         </Link>
       </div>
       <div className="mt-auto grid gap-3 px-2 pt-6">
-        <Link href="/settings" className="flex items-center gap-3 rounded-2xl px-1 py-1 hover:bg-paper-deep">
+        <Link href="/settings" className="flex min-w-0 items-center gap-3 rounded-2xl px-1 py-1 hover:bg-paper-deep">
           <Avatar name={name} />
-          <span className="min-w-0">
-            <span className="block truncate text-sm font-medium">{name}</span>
-            <span className="block truncate text-xs text-muted-foreground">{city || "Add your city"}</span>
+          <span className="min-w-0 flex-1 overflow-hidden">
+            <span className="block truncate text-sm font-medium" title={name}>
+              {name}
+            </span>
+            <span className="block truncate text-xs text-muted-foreground" title={city || undefined}>
+              {city ? shortCityLabel(city) : "Add your city"}
+            </span>
           </span>
-          <Settings className="ml-auto size-4 text-muted-foreground" />
+          <Settings className="size-4 shrink-0 text-muted-foreground" />
         </Link>
       </div>
     </div>
