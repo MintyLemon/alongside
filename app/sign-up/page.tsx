@@ -1,5 +1,6 @@
 import { SignUpForm } from "@/components/auth-forms";
 import { Wordmark } from "@/components/wordmark";
+import { googleSignInMessage, isGoogleAuthConfigured } from "@/lib/google";
 import { getCurrentUser } from "@/lib/session";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -7,7 +8,13 @@ import { Suspense } from "react";
 
 export const metadata = { title: "Create a calendar" };
 
-async function Gate() {
+async function Gate({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string | string[] | undefined }>;
+}) {
+  const params = await searchParams;
+  const googleError = googleSignInMessage(typeof params.error === "string" ? params.error : null);
   const user = await getCurrentUser();
   if (user) redirect("/home");
   return (
@@ -22,7 +29,7 @@ async function Gate() {
         </p>
       </div>
       <div className="rounded-[2rem] border border-border bg-card p-6">
-        <SignUpForm />
+        <SignUpForm googleEnabled={isGoogleAuthConfigured()} googleError={googleError} />
         <p className="mt-4 text-sm text-muted-foreground">
           Already have one?{" "}
           <Link href="/sign-in" className="font-medium text-foreground">
@@ -34,10 +41,14 @@ async function Gate() {
   );
 }
 
-export default function SignUpPage() {
+export default function SignUpPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string | string[] | undefined }>;
+}) {
   return (
     <Suspense>
-      <Gate />
+      <Gate searchParams={searchParams} />
     </Suspense>
   );
 }
