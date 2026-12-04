@@ -153,7 +153,7 @@ The calendar feed is `https://your-domain/api/cal/<token>`. Each person finds th
 | `npm run db:push` | Local only. Pushes the schema and can drop columns. |
 | `npm run db:seed` | Deletes every user and loads demo data. |
 | `npm run db:setup` | Local demo only: `db:push`, then `db:seed`. |
-| `npm test` | Overlap rules, ICS formatting, database URL handling, and auth flags |
+| `npm test` | Overlap rules, ICS formatting, database URL handling, auth flags, and calendar dates |
 | `npm run lint` | ESLint |
 
 ## Left for a later version
