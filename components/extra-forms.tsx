@@ -1,5 +1,6 @@
 "use client";
 
+import { CityPicker } from "@/components/city-picker";
 import { Field, FormError, TextField } from "@/components/fields";
 import { Button } from "@/components/ui/button";
 import { createGroup, markRange, renameGroup, sendFriendRequest, updateProfile } from "@/lib/actions";
@@ -94,7 +95,15 @@ export function NewCircleForm({ friends }: { friends: { id: string; name: string
   );
 }
 
-export function ProfileForm({ name, city }: { name: string; city: string }) {
+export function ProfileForm({
+  name,
+  city,
+  cityPlaceId,
+}: {
+  name: string;
+  city: string;
+  cityPlaceId: string | null;
+}) {
   const [state, action, pending] = useActionState<ActionState, FormData>(updateProfile, null);
   return (
     <form action={action} className="grid gap-3">
@@ -102,9 +111,7 @@ export function ProfileForm({ name, city }: { name: string; city: string }) {
       <Field label="Name">
         <TextField name="name" required defaultValue={name} />
       </Field>
-      <Field label="City">
-        <TextField name="city" defaultValue={city} placeholder="New York, NY" />
-      </Field>
+      <CityPicker initialLabel={city} initialPlaceId={cityPlaceId} />
       <Button type="submit" disabled={pending} className="h-10 w-fit px-4">
         {pending ? "Saving…" : "Save profile"}
       </Button>

@@ -11,6 +11,7 @@ import {
 } from "./data";
 import { getDb } from "./db";
 import { isDemoMode } from "./demo-mode";
+import { chosenCityFromForm } from "./cities";
 import { DEMO_PASSWORD, DEMO_PEOPLE } from "./demo";
 import { eachDay, isValidDate } from "./dates";
 import { eventFields, rangeFields, tripFields, clean } from "./form";
@@ -531,16 +532,27 @@ export async function clearRange(formData: FormData) {
 export async function updateProfile(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const current = await requireUser();
   const name = clean(formData.get("name"));
-  const city = clean(formData.get("city"));
   if (name.length < 2) return { error: "Use the name your friends would recognize." };
   if (name.length > 60) return { error: "Keep your name under 60 characters." };
-  if (city.length > 80) return { error: "Keep the city short." };
-  await getDb()
-    .update(user)
-    .set({ name, city: city || null })
-    .where(eq(user.id, current.id));
+  const choice = chosenCityFromForm(formData);
+  if (choice.kind === "invalid") return { error: choice.error };
+  const next =
+    choice.kind === "keep"
+      ? { name }
+      : choice.kind === "clear"
+        ? { name, city: null, cityPlaceId: null, cityLatitude: null, cityLongitude: null, cityCountryCode: null }
+        : {
+            name,
+            city: choice.city.label,
+            cityPlaceId: choice.city.id,
+            cityLatitude: choice.city.latitude,
+            cityLongitude: choice.city.longitude,
+            cityCountryCode: choice.city.countryCode,
+          };
+  await getDb().update(user).set(next).where(eq(user.id, current.id));
   revalidatePath("/settings");
   revalidatePath("/home");
+  revalidatePath("/friends");
   return null;
 }
 
