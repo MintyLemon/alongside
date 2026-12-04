@@ -50,6 +50,9 @@ export const auth = betterAuth({
     accountLinking: {
       enabled: true,
       requireLocalEmailVerified: false,
+      // An email account can link a Google account that uses a different address,
+      // which is how someone connects a calendar without signing up through Google.
+      allowDifferentEmails: true,
     },
   },
   ...(google
@@ -58,6 +61,10 @@ export const auth = betterAuth({
           google: {
             clientId: google.clientId,
             clientSecret: google.clientSecret,
+            // Ask for a refresh token whenever Google is willing to issue one.
+            // Calendar linking also sends prompt=consent so a later scope grant
+            // still returns a refresh token. Sign-in itself does not force consent.
+            accessType: "offline",
             mapProfileToUser(profile: { name?: string; email?: string }) {
               const name = profile.name?.trim() ?? "";
               if (name.length >= 2) return {};

@@ -11,7 +11,7 @@
     "db:push": "drizzle-kit push --force",
     "db:seed": "tsx scripts/seed.ts",
     "db:setup": "drizzle-kit push --force && tsx scripts/seed.ts",
-    "test": "tsx --test lib/overlap.test.ts lib/ics.test.ts lib/database-url.test.ts lib/auth-flags.test.ts lib/dates.test.ts lib/cities.test.ts lib/invite.test.ts"
+    "test": "tsx --test lib/overlap.test.ts lib/ics.test.ts lib/database-url.test.ts lib/auth-flags.test.ts lib/dates.test.ts lib/cities.test.ts lib/invite.test.ts lib/calendar/intervals.test.ts lib/calendar/parse-ics.test.ts lib/calendar/google-api.test.ts lib/calendar/feed-url.test.ts lib/calendar/crypto.test.ts lib/calendar/public-ics.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -23,6 +23,7 @@
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.87.0",
     "next": "16.5.0",
+    "node-ical": "^0.27.7",
     "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",

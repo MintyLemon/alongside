@@ -1,4 +1,6 @@
 import { and, asc, eq, gte, inArray, lte, or } from "drizzle-orm";
+import { mergeAvailability } from "./calendar/intervals";
+import { calendarBusyDays, refreshCalendarsIfStale } from "./calendar/sync";
 import { getDb } from "./db";
 import {
   availabilityDays,
@@ -273,7 +275,8 @@ export async function peopleForScope(viewerId: string, hostId: string, visibilit
 
 export async function listMarks(userIds: string[], from: string, to: string) {
   if (userIds.length === 0) return [];
-  return getDb()
+  await refreshCalendarsIfStale(userIds);
+  const manual = await getDb()
     .select({
       userId: availabilityDays.userId,
       day: availabilityDays.day,
@@ -288,6 +291,16 @@ export async function listMarks(userIds: string[], from: string, to: string) {
         lte(availabilityDays.day, to),
       ),
     );
+  const fromCalendar = await calendarBusyDays(userIds, from, to);
+  return mergeAvailability(
+    manual.map((mark) => ({
+      userId: mark.userId,
+      day: mark.day,
+      status: mark.status === "free" ? "free" : "busy",
+      note: mark.note,
+    })),
+    fromCalendar,
+  );
 }
 
 export async function myMarks(userId: string) {

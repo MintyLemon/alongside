@@ -45,6 +45,7 @@ function CirclePicker({ circles, selected }: { circles: Circle[]; selected: stri
 export function EventForm({
   circles,
   event,
+  draft,
 }: {
   circles: Circle[];
   event?: {
@@ -58,26 +59,43 @@ export function EventForm({
     rsvpDeadline: string;
     groupIds: string[];
   };
+  draft?: {
+    title: string;
+    location: string;
+    startsAt: string;
+    endsAt: string;
+    source: string;
+  };
 }) {
   const action = event ? updateEvent : createEvent;
   const [state, formAction, pending] = useActionState<ActionState, FormData>(action, null);
+  const title = event?.title ?? draft?.title;
+  const location = event?.location ?? draft?.location;
+  const startsAt = event?.startsAt ?? draft?.startsAt;
+  const endsAt = event?.endsAt ?? draft?.endsAt;
   return (
     <form action={formAction} className="grid max-w-xl gap-4">
       {event ? <input type="hidden" name="id" value={event.id} /> : null}
+      {!event && draft?.source ? <input type="hidden" name="calendarSourceKey" value={draft.source} /> : null}
       <FormError message={state?.error} />
+      {draft?.source ? (
+        <p className="rounded-2xl bg-accent px-3 py-2 text-sm">
+          Started from your calendar. It isn&apos;t shared until you save, and you still choose who can see it.
+        </p>
+      ) : null}
       <Field label="What is it">
-        <TextField name="title" required defaultValue={event?.title} placeholder="Nets vs Raptors" />
+        <TextField name="title" required defaultValue={title} placeholder="Nets vs Raptors" />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Starts" hint="Eastern time">
-          <TextField name="startsAt" type="datetime-local" required defaultValue={event?.startsAt} />
+          <TextField name="startsAt" type="datetime-local" required defaultValue={startsAt} />
         </Field>
         <Field label="Ends">
-          <TextField name="endsAt" type="datetime-local" required defaultValue={event?.endsAt} />
+          <TextField name="endsAt" type="datetime-local" required defaultValue={endsAt} />
         </Field>
       </div>
       <Field label="Where">
-        <TextField name="location" defaultValue={event?.location} placeholder="Barclays Center" />
+        <TextField name="location" defaultValue={location} placeholder="Barclays Center" />
       </Field>
       <Field label="Come join me" hint="The note your friends actually read. Deadlines for tickets belong here.">
         <AreaField

@@ -117,7 +117,23 @@ Local dev uses `BETTER_AUTH_URL=http://127.0.0.1:43123`, so the redirect Google 
 
 Put the client id and secret in `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. A new Google user is a normal account: name, email, and avatar when Google sends one, plus the same calendar token the email sign-up creates. If that Google email is already a password account and Google has verified it, the sign-in joins that account instead of creating a second one. An unverified Google email is not linked.
 
-No new database migration is required. Google accounts use the existing `account` table.
+No new database migration is required for Google sign-in itself. Google accounts use the existing `account` table.
+
+### Connect a calendar
+
+Settings has **Connect Google Calendar**. That uses Better Auth account linking (`linkSocial`) with extra scopes, including for someone who signed up with email. Sign-in itself still only asks for the basic Google profile. The callback path stays `/api/auth/callback/google`.
+
+Scopes, requested only when someone connects a calendar:
+
+- `https://www.googleapis.com/auth/calendar.freebusy` — busy blocks for the next six months. No event titles.
+- `https://www.googleapis.com/auth/calendar.events.readonly` — event title, time, and place, shown only to that person so they can share one as a plan.
+- `https://www.googleapis.com/auth/calendar.calendarlist.readonly` — the list of calendars, so they can choose which ones count as busy. Primary is selected by default.
+
+`calendar.events.readonly` is a sensitive scope. Until Google verifies the app, people see an unverified-app warning, and the Cloud project can only grant that scope to 100 users. The app does not request the write scopes `calendar` or `calendar.events`.
+
+There is also **Paste a calendar link** for Apple, Outlook, or any ICS/webcal feed. The URL is encrypted with `BETTER_AUTH_SECRET` and fetched on the server. Friends only ever see busy or free.
+
+The calendar tables are migration `0003_calendar`, which runs after `0002_invites`. Production already applies it: the Vercel build runs `npm run db:migrate` against `DATABASE_URL_UNPOOLED`. Do not run `db:setup` or `db:seed` on production.
 
 ## Deploy with the Vercel CLI
 
@@ -159,7 +175,7 @@ The calendar feed is `https://your-domain/api/cal/<token>`. Each person finds th
 
 ## Left for a later version
 
-- Two-way sync with Apple or Google, instead of a one-way ICS subscription
+- Writing plans back to Google or Apple. Connected calendars are read for busy time, and sharing a personal event as a plan is manual.
 - Realtime group chat, rather than a thread on the plan
 - Hiding one friend's plans without a full block
 - Recurring plans, ticket links, and maps

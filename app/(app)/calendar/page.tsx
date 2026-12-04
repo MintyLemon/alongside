@@ -39,6 +39,9 @@ export default async function CalendarPage({
         <div>
           <p className="text-sm text-muted-foreground">Eastern time</p>
           <h1 className="font-display text-4xl leading-none sm:text-5xl">{monthLabel(month)}</h1>
+          <Link href="/calendar/from" className="mt-2 inline-block text-sm text-primary">
+            From your calendar
+          </Link>
         </div>
         <nav className="flex items-center gap-2 text-sm" aria-label="Months">
           <Link

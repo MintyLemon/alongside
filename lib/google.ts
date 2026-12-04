@@ -24,6 +24,10 @@ export function googleSignInMessage(code: string | null | undefined) {
       return "Google did not confirm that email address.";
     case "access_denied":
       return "Google sign-in was cancelled.";
+    case "email_does_not_match":
+      return "That Google account uses a different email. Try connecting it again from Settings.";
+    case "account_already_linked_to_different_user":
+      return "That Google account is already linked to someone else.";
     default:
       return "Google sign-in didn't finish. Try again.";
   }
