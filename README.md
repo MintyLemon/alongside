@@ -8,6 +8,7 @@ Website first. A native app can come later.
 
 - Sign up and sign in with email and password, or with Google when it is configured
 - Friend requests that both people have to accept
+- Invite someone who isn't on Alongside yet. You get a link to text them, and a personal link anyone can use to become your friend. A block still stops the connection.
 - Block someone so neither of you sees the other's plans
 - Circles (friend groups) you own, and plans tagged to specific circles or to all friends
 - Events with a come-join-me note and an optional buy-by date
@@ -95,7 +96,7 @@ These three are the variables the app requires. Vercel also sets `VERCEL_URL` on
 | `GOOGLE_CLIENT_SECRET` | No | Google OAuth web client secret. |
 | `NEXT_PUBLIC_DEMO_MODE` | No | `true` shows the one-click demo accounts even in production. `false` hides them even in local dev. Unset: shown only when `NODE_ENV` is not `production`. |
 
-Next.js reads `.env.local` when that file exists. Do not commit it. A `DATABASE_URL` already exported in the shell is what `npm run db:migrate` uses, so a local `.env.local` does not redirect a production migrate. `NEXT_PUBLIC_DEMO_MODE` is inlined at build time.
+Next.js reads `.env.local` when that file exists. Do not commit it. `npm run db:migrate` uses `DATABASE_URL_UNPOOLED` when that variable is set, and `DATABASE_URL` otherwise. An already-exported URL wins over `.env.local`, so a local file does not redirect a production migrate. The production build runs that migrate before `next build`. Neon gives the build both URLs; the unpooled one can take a migration lock. Invite links use the request host when it is this app (including `https://alongside-friends.vercel.app` and preview URLs) and fall back to `BETTER_AUTH_URL`. `NEXT_PUBLIC_DEMO_MODE` is inlined at build time.
 
 ### Google sign-in
 
@@ -138,7 +139,7 @@ Hobby projects cannot Git-deploy this Origin repo. From the machine that has the
    DATABASE_URL="postgresql://…direct-host…/neondb?sslmode=require" npm run db:migrate
    ```
 
-   Running it again is a no-op once those migrations are recorded. Do not use `npm run db:setup` or `npm run db:seed` on this database. Both replace the demo by deleting users.
+   Running it again is a no-op once those migrations are recorded. On Vercel, `DATABASE_URL_UNPOOLED` is set beside `DATABASE_URL`, and `npm run db:migrate` uses the unpooled URL. Do not use `npm run db:setup` or `npm run db:seed` on this database. Both replace the demo by deleting users.
 4. Build and deploy. `next build` needs the same three variables present. Vercel injects the Production values during `vercel deploy --prod`.
 
 The calendar feed is `https://your-domain/api/cal/<token>`. Each person finds their token under Settings. Regenerating it breaks the old subscription, which is what you want if the link leaked.
@@ -149,11 +150,11 @@ The calendar feed is `https://your-domain/api/cal/<token>`. Each person finds th
 | --- | --- |
 | `npm run dev` | Dev server on port 43123 |
 | `npm run build` / `npm start` | Production build and server |
-| `npm run db:migrate` | Apply committed SQL migrations. Safe on an empty or already-migrated database. Does not seed or delete rows. |
+| `npm run db:migrate` | Apply committed SQL migrations through `DATABASE_URL_UNPOOLED` when it is set. Safe on an empty or already-migrated database. Does not seed or delete rows. |
 | `npm run db:push` | Local only. Pushes the schema and can drop columns. |
 | `npm run db:seed` | Deletes every user and loads demo data. |
 | `npm run db:setup` | Local demo only: `db:push`, then `db:seed`. |
-| `npm test` | Overlap rules, ICS formatting, database URL handling, auth flags, calendar dates, and city labels |
+| `npm test` | Overlap rules, ICS formatting, database URL handling, auth flags, calendar dates, city labels, and invite rules |
 | `npm run lint` | ESLint |
 
 ## Left for a later version
@@ -161,7 +162,6 @@ The calendar feed is `https://your-domain/api/cal/<token>`. Each person finds th
 - Two-way sync with Apple or Google, instead of a one-way ICS subscription
 - Realtime group chat, rather than a thread on the plan
 - Hiding one friend's plans without a full block
-- Inviting someone who doesn't have an account yet
 - Recurring plans, ticket links, and maps
 - Per-person time zones
 - A native app

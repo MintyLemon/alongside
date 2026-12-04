@@ -12,22 +12,31 @@ export function SignInForm({
   googleEnabled,
   demoEnabled,
   googleError,
+  inviteToken,
 }: {
   googleEnabled: boolean;
   demoEnabled: boolean;
   googleError?: string | null;
+  inviteToken?: string | null;
 }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(signInAction, null);
+  const callbackURL = inviteToken ? `/invite/${inviteToken}/finish` : "/welcome";
+  const errorCallbackURL = inviteToken ? `/sign-in?invite=${inviteToken}` : "/sign-in";
   return (
     <div className="grid gap-6">
       {googleEnabled ? (
         <div className="grid gap-4">
-          <GoogleContinue errorCallbackURL="/sign-in" initialError={googleError} />
+          <GoogleContinue
+            callbackURL={callbackURL}
+            errorCallbackURL={errorCallbackURL}
+            initialError={googleError}
+          />
           <OrRule />
         </div>
       ) : null}
       <form action={action} className="grid gap-4">
         <FormError message={state?.error} />
+        {inviteToken ? <input type="hidden" name="invite" value={inviteToken} /> : null}
         <Field label="Email">
           <TextField name="email" type="email" autoComplete="email" required />
         </Field>
@@ -68,26 +77,37 @@ export function SignInForm({
 export function SignUpForm({
   googleEnabled,
   googleError,
+  inviteToken,
+  prefillEmail,
 }: {
   googleEnabled: boolean;
   googleError?: string | null;
+  inviteToken?: string | null;
+  prefillEmail?: string | null;
 }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(signUpAction, null);
+  const callbackURL = inviteToken ? `/invite/${inviteToken}/finish` : "/welcome";
+  const errorCallbackURL = inviteToken ? `/invite/${inviteToken}` : "/sign-up";
   return (
     <div className="grid gap-4">
       {googleEnabled ? (
         <>
-          <GoogleContinue errorCallbackURL="/sign-up" initialError={googleError} />
+          <GoogleContinue
+            callbackURL={callbackURL}
+            errorCallbackURL={errorCallbackURL}
+            initialError={googleError}
+          />
           <OrRule />
         </>
       ) : null}
       <form action={action} className="grid gap-4">
         <FormError message={state?.error} />
+        {inviteToken ? <input type="hidden" name="invite" value={inviteToken} /> : null}
         <Field label="Name">
           <TextField name="name" autoComplete="name" required minLength={2} placeholder="What friends call you" />
         </Field>
         <Field label="Email">
-          <TextField name="email" type="email" autoComplete="email" required />
+          <TextField name="email" type="email" autoComplete="email" required defaultValue={prefillEmail ?? undefined} />
         </Field>
         <Field label="Password" hint="At least 8 characters.">
           <TextField name="password" type="password" autoComplete="new-password" required minLength={8} />
@@ -102,9 +122,11 @@ export function SignUpForm({
 
 function GoogleContinue({
   errorCallbackURL,
+  callbackURL = "/home",
   initialError,
 }: {
   errorCallbackURL: string;
+  callbackURL?: string;
   initialError?: string | null;
 }) {
   const [pending, setPending] = useState(false);
@@ -124,8 +146,8 @@ function GoogleContinue({
           void authClient
             .signIn.social({
               provider: "google",
-              callbackURL: "/home",
-              newUserCallbackURL: "/home",
+              callbackURL,
+              newUserCallbackURL: callbackURL,
               errorCallbackURL,
             })
             .then((result) => {

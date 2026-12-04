@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { isLocalDatabase, normalizeDatabaseUrl, usesConnectionPooler } from "./database-url";
+import { isLocalDatabase, migrateDatabaseUrl, normalizeDatabaseUrl, usesConnectionPooler } from "./database-url";
 
 describe("database url", () => {
   it("keeps a local url and does not force ssl changes", () => {
@@ -20,5 +20,21 @@ describe("database url", () => {
     assert.equal(normalized.includes("sslmode"), false);
     assert.equal(normalized.includes("channel_binding"), false);
     assert.equal(normalized.includes("neondb"), true);
+  });
+
+  it("migrates through the unpooled url when Neon provides both", () => {
+    const env = {
+      DATABASE_URL: "postgres://app:secret@ep-cool-pooler.us-east-2.aws.neon.tech/neondb",
+      DATABASE_URL_UNPOOLED: "postgres://app:secret@ep-cool.us-east-2.aws.neon.tech/neondb",
+    };
+    assert.equal(migrateDatabaseUrl(env), env.DATABASE_URL_UNPOOLED);
+    assert.equal(usesConnectionPooler(migrateDatabaseUrl(env)), false);
+  });
+
+  it("migrates through DATABASE_URL when no unpooled url is set", () => {
+    const env = {
+      DATABASE_URL: "postgres://alongside:alongside@127.0.0.1:5432/alongside",
+    };
+    assert.equal(migrateDatabaseUrl(env), env.DATABASE_URL);
   });
 });

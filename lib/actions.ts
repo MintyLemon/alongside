@@ -15,6 +15,13 @@ import { chosenCityFromForm } from "./cities";
 import { DEMO_PASSWORD, DEMO_PEOPLE } from "./demo";
 import { eachDay, isValidDate } from "./dates";
 import { eventFields, rangeFields, tripFields, clean } from "./form";
+import { INVITE_COOKIE, inviteUrl, isInviteToken, resolveAppOrigin } from "./invite";
+import {
+  cancelEmailInvite,
+  createOrReuseEmailInvite,
+  fulfillInvites,
+  regenerateOpenInvite,
+} from "./invites";
 import {
   availabilityDays,
   comments,
@@ -32,6 +39,7 @@ import {
 import { requireUser } from "./session";
 import { generateIcsToken } from "./tokens";
 import type { ActionState, InterestStatus, RsvpStatus } from "./types";
+import { nameList } from "./names";
 
 function refreshPlans() {
   revalidatePath("/home");
@@ -309,9 +317,21 @@ async function dropFromCircles(userId: string, otherId: string) {
 export async function sendFriendRequest(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const current = await requireUser();
   const email = clean(formData.get("email")).toLowerCase();
-  if (!email.includes("@")) return { error: "Enter the email they signed up with." };
+  if (!email.includes("@") || email.length > 254) return { error: "Enter the email they signed up with." };
   const other = await findUserByEmail(email);
-  if (!other) return { error: "Nobody with that email is on Alongside yet." };
+  if (!other) {
+    const invite = await createOrReuseEmailInvite(current.id, email);
+    const { headers } = await import("next/headers");
+    const headerList = await headers();
+    const origin = resolveAppOrigin({
+      betterAuthUrl: process.env.BETTER_AUTH_URL,
+      forwardedHost: headerList.get("x-forwarded-host"),
+      host: headerList.get("host"),
+      forwardedProto: headerList.get("x-forwarded-proto"),
+    });
+    refreshPlans();
+    return { inviteUrl: inviteUrl(origin, invite.token) };
+  }
   if (other.id === current.id) return { error: "That's you." };
   const existing = await pair(current.id, other.id);
   if (existing?.status === "accepted") return { error: `${other.name} is already in your circle.` };
@@ -332,6 +352,30 @@ export async function sendFriendRequest(_prev: ActionState, formData: FormData):
   });
   refreshPlans();
   return null;
+}
+
+export async function cancelInvite(formData: FormData) {
+  const current = await requireUser();
+  await cancelEmailInvite(current.id, clean(formData.get("id")));
+}
+
+export async function regenerateInviteLink() {
+  const current = await requireUser();
+  await regenerateOpenInvite(current.id);
+}
+
+export async function acceptInvite(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const current = await requireUser();
+  const token = clean(formData.get("token"));
+  const result = await fulfillInvites({ userId: current.id, email: current.email, token });
+  await clearInviteCookie();
+  if (result.invalid) return { error: "This invite link isn't valid. Ask your friend for a new one." };
+  if (result.expired) return { error: "This invite expired. Ask them to send a new one." };
+  if (result.self) return { error: "This is your invite link. Send it to someone else." };
+  if (result.blocked && result.names.length === 0) {
+    return { error: "You can't connect with this person right now." };
+  }
+  redirect(connectedPath(result.names));
 }
 
 export async function acceptFriend(formData: FormData) {
@@ -582,7 +626,7 @@ export async function signInAction(_prev: ActionState, formData: FormData): Prom
   } catch (error) {
     return { error: authFailure(error, "That email and password didn't match.") };
   }
-  redirect("/home");
+  return redirectAfterInvite(email, formData);
 }
 
 export async function signInDemo(formData: FormData) {
@@ -612,7 +656,37 @@ export async function signUpAction(_prev: ActionState, formData: FormData): Prom
   } catch (error) {
     return { error: authFailure(error, "Could not create that calendar.") };
   }
+  return redirectAfterInvite(email, formData);
+}
+
+async function redirectAfterInvite(email: string, formData: FormData): Promise<never> {
+  const account = await findUserByEmail(email);
+  const token = await inviteTokenFromRequest(formData);
+  if (account) {
+    const result = await fulfillInvites({ userId: account.id, email: account.email, token });
+    if (token) await clearInviteCookie();
+    if (result.names.length > 0) redirect(connectedPath(result.names));
+    if (token && result.blocked) redirect("/friends?invite=blocked");
+  }
   redirect("/home");
+}
+
+function connectedPath(names: string[]) {
+  const label = nameList(names);
+  return label ? `/friends?connected=${encodeURIComponent(label)}` : "/friends?connected=1";
+}
+
+async function inviteTokenFromRequest(formData: FormData) {
+  const fromForm = clean(formData.get("invite"));
+  if (isInviteToken(fromForm)) return fromForm;
+  const { cookies } = await import("next/headers");
+  const fromCookie = (await cookies()).get(INVITE_COOKIE)?.value ?? "";
+  return isInviteToken(fromCookie) ? fromCookie : null;
+}
+
+async function clearInviteCookie() {
+  const { cookies } = await import("next/headers");
+  (await cookies()).delete(INVITE_COOKIE);
 }
 
 export async function signOut() {

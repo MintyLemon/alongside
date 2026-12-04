@@ -1,4 +1,4 @@
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
   boolean,
   date,
@@ -275,6 +275,37 @@ export const availabilityDays = pgTable(
     note: text("note"),
   },
   (table) => [primaryKey({ columns: [table.userId, table.day] })],
+);
+
+export const invites = pgTable(
+  "invite",
+  {
+    id: text("id").primaryKey(),
+    inviterId: text("inviter_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    // Null for the inviter's reusable personal link. Set for an email invite.
+    email: text("email"),
+    token: text("token").notNull(),
+    // Null means the link lasts until it is regenerated. Email invites set a date.
+    expiresAt: timestamp("expires_at", { withTimezone: true, mode: "date" }),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true, mode: "date" }),
+    acceptedBy: text("accepted_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("invite_token_idx").on(table.token),
+    index("invite_inviter_idx").on(table.inviterId),
+    index("invite_email_idx").on(table.email),
+    uniqueIndex("invite_inviter_email_idx")
+      .on(table.inviterId, table.email)
+      .where(sql`${table.email} is not null`),
+    uniqueIndex("invite_open_link_idx")
+      .on(table.inviterId)
+      .where(sql`${table.email} is null`),
+  ],
 );
 
 export const userRelations = relations(user, ({ many }) => ({
