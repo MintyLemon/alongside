@@ -18,6 +18,11 @@ export default async function SettingsPage() {
     token = generateIcsToken();
     await getDb().update(user).set({ icsToken: token }).where(eq(user.id, current.id));
   }
+  const [place] = await getDb()
+    .select({ cityPlaceId: user.cityPlaceId })
+    .from(user)
+    .where(eq(user.id, current.id))
+    .limit(1);
   const origin = process.env.BETTER_AUTH_URL ?? "http://127.0.0.1:43123";
   const feed = `${origin}/api/cal/${token}`;
 
@@ -30,7 +35,7 @@ export default async function SettingsPage() {
       <section className="rounded-3xl border border-border bg-card p-4">
         <h2 className="font-display text-3xl">Profile</h2>
         <div className="mt-4">
-          <ProfileForm name={current.name} city={current.city ?? ""} />
+          <ProfileForm name={current.name} city={current.city ?? ""} cityPlaceId={place?.cityPlaceId ?? null} />
         </div>
       </section>
       <section className="grid gap-3 rounded-3xl border border-border bg-card p-4">

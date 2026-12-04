@@ -2,6 +2,7 @@ import { relations } from "drizzle-orm";
 import {
   boolean,
   date,
+  doublePrecision,
   index,
   pgTable,
   primaryKey,
@@ -27,6 +28,10 @@ export const user = pgTable("user", {
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
   city: text("city"),
+  cityPlaceId: text("city_place_id"),
+  cityLatitude: doublePrecision("city_latitude"),
+  cityLongitude: doublePrecision("city_longitude"),
+  cityCountryCode: text("city_country_code"),
   icsToken: text("ics_token").unique(),
   ...timestamps,
 });
