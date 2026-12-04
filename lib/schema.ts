@@ -159,11 +159,18 @@ export const events = pgTable(
     joinNote: text("join_note"),
     rsvpDeadline: date("rsvp_deadline"),
     visibility: text("visibility").notNull(),
+    // Set when someone turns one of their own calendar events into a plan.
+    // Friends never read this. It only marks "already shared" for the host.
+    calendarSourceKey: text("calendar_source_key"),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
       .notNull()
       .defaultNow(),
   },
-  (table) => [index("event_host_idx").on(table.hostId), index("event_starts_idx").on(table.startsAt)],
+  (table) => [
+    index("event_host_idx").on(table.hostId),
+    index("event_starts_idx").on(table.startsAt),
+    index("event_host_source_idx").on(table.hostId, table.calendarSourceKey),
+  ],
 );
 
 export const eventGroups = pgTable(
@@ -305,6 +312,87 @@ export const invites = pgTable(
     uniqueIndex("invite_open_link_idx")
       .on(table.inviterId)
       .where(sql`${table.email} is null`),
+  ],
+);
+
+export const calendarConnections = pgTable(
+  "calendar_connection",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    status: text("status").notNull(),
+    // ICS only. Encrypted with BETTER_AUTH_SECRET. Never sent to the client.
+    feedCiphertext: text("feed_ciphertext"),
+    // Hostname only, so Settings can say where the feed came from.
+    feedHost: text("feed_host"),
+    syncedAt: timestamp("synced_at", { withTimezone: true, mode: "date" }),
+    attemptedAt: timestamp("attempted_at", { withTimezone: true, mode: "date" }),
+    syncError: text("sync_error"),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("calendar_connection_user_provider_idx").on(table.userId, table.provider),
+    index("calendar_connection_user_idx").on(table.userId),
+  ],
+);
+
+export const googleCalendars = pgTable(
+  "google_calendar",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    calendarId: text("calendar_id").notNull(),
+    summary: text("summary").notNull(),
+    primary: boolean("primary").notNull().default(false),
+    selected: boolean("selected").notNull().default(false),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.calendarId] }),
+    index("google_calendar_user_idx").on(table.userId),
+  ],
+);
+
+// Busy intervals only. No titles, locations, or descriptions.
+export const calendarBusyBlocks = pgTable(
+  "calendar_busy_block",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true, mode: "date" }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true, mode: "date" }).notNull(),
+  },
+  (table) => [
+    index("calendar_busy_user_start_idx").on(table.userId, table.startsAt),
+    index("calendar_busy_user_provider_idx").on(table.userId, table.provider),
+  ],
+);
+
+// Titles stay here and are only read for the account that owns the connection.
+export const calendarEventCache = pgTable(
+  "calendar_event_cache",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    externalId: text("external_id").notNull(),
+    title: text("title").notNull(),
+    location: text("location"),
+    startsAt: timestamp("starts_at", { withTimezone: true, mode: "date" }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true, mode: "date" }).notNull(),
+    allDay: boolean("all_day").notNull().default(false),
+  },
+  (table) => [
+    uniqueIndex("calendar_event_cache_identity_idx").on(table.userId, table.provider, table.externalId),
+    index("calendar_event_cache_user_start_idx").on(table.userId, table.startsAt),
   ],
 );
 

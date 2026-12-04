@@ -28,9 +28,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link href="/home">
               <Wordmark />
             </Link>
-            <Link href="/events/new" className="rounded-full bg-foreground px-3 py-1.5 text-sm text-background">
-              New
-            </Link>
+            <div className="flex items-center gap-3">
+              <Link href="/settings" className="text-sm text-muted-foreground">
+                Settings
+              </Link>
+              <Link href="/events/new" className="rounded-full bg-foreground px-3 py-1.5 text-sm text-background">
+                New
+              </Link>
+            </div>
           </header>
           <main className="flex-1 px-4 py-6 pb-28 md:px-8 md:py-8 md:pb-12">
             <Suspense fallback={<PageFallback />}>{children}</Suspense>

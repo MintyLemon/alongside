@@ -1,5 +1,6 @@
 import { MarkRangeForm } from "@/components/extra-forms";
 import { clearRange, cycleDay } from "@/lib/actions";
+import { calendarBusyDays, refreshCalendarsIfStale } from "@/lib/calendar/sync";
 import { daysInMonthGrid, formatRange, isValidMonth, monthLabel, shiftMonth, todayInZone } from "@/lib/dates";
 import { listGroups, myMarks } from "@/lib/data";
 import { groupMarks } from "@/lib/overlap";
@@ -23,6 +24,13 @@ export default async function AvailabilityPage({
   const groups = await listGroups(user.id);
   const byDay = new Map(marks.map((mark) => [mark.day, mark]));
   const cells = daysInMonthGrid(month);
+  const monthDays = cells.filter((date): date is string => Boolean(date));
+  await refreshCalendarsIfStale([user.id]);
+  const calendarBusy = new Set(
+    monthDays.length === 0
+      ? []
+      : (await calendarBusyDays([user.id], monthDays[0] ?? month, monthDays.at(-1) ?? month)).map((mark) => mark.day),
+  );
   const stretches = groupMarks(
     marks.map((mark) => ({
       day: mark.day,
@@ -36,8 +44,9 @@ export default async function AvailabilityPage({
       <header>
         <h1 className="font-display text-5xl leading-none">Your dates.</h1>
         <p className="mt-3 max-w-xl text-muted-foreground">
-          Mark days you&apos;re already booked, and days you know you&apos;re free. Friends in a circle with you can
-          use this to find a weekend that actually works. Click a day to cycle it: booked, free, then clear.
+          Mark days you&apos;re already booked, and days you know you&apos;re free. A connected calendar fills this in:
+          any day with something on it shows as Calendar, and friends only see that you&apos;re busy. Click a day to
+          cycle a manual mark: booked, free, then clear.
         </p>
       </header>
       <section className="flex flex-wrap gap-2">
@@ -71,9 +80,14 @@ export default async function AvailabilityPage({
           {cells.map((date, index) => {
             if (!date) return <div key={`e-${index}`} className="h-14" />;
             const mark = byDay.get(date);
+            const fromCalendar = calendarBusy.has(date) && mark?.status !== "busy";
             const tone =
-              mark?.status === "busy" ? "bg-busy/15 text-busy" : mark?.status === "free" ? "bg-free/15 text-free" : "bg-background";
-            const label = mark?.status === "busy" ? "Booked" : mark?.status === "free" ? "Free" : "Open";
+              mark?.status === "busy" || fromCalendar
+                ? "bg-busy/15 text-busy"
+                : mark?.status === "free"
+                  ? "bg-free/15 text-free"
+                  : "bg-background";
+            const label = mark?.status === "busy" ? "Booked" : fromCalendar ? "Calendar" : mark?.status === "free" ? "Free" : "Open";
             return (
               <form key={date} action={cycleDay}>
                 <input type="hidden" name="day" value={date} />

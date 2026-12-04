@@ -41,14 +41,22 @@ import { generateIcsToken } from "./tokens";
 import type { ActionState, InterestStatus, RsvpStatus } from "./types";
 import { nameList } from "./names";
 
+function calendarSourceKey(formData: FormData) {
+  const value = clean(formData.get("calendarSourceKey"));
+  if (!/^(google|ics):[^\s]{1,380}$/.test(value)) return null;
+  return value;
+}
+
 function refreshPlans() {
   revalidatePath("/home");
   revalidatePath("/calendar");
+  revalidatePath("/calendar/from");
   revalidatePath("/trips");
   revalidatePath("/friends");
   revalidatePath("/availability");
   revalidatePath("/overlap");
   revalidatePath("/groups");
+  revalidatePath("/settings");
 }
 
 async function ownedGroupIds(ownerId: string, groupIds: string[]) {
@@ -79,6 +87,7 @@ export async function createEvent(_prev: ActionState, formData: FormData): Promi
     joinNote: parsed.joinNote,
     rsvpDeadline: parsed.rsvpDeadline,
     visibility: parsed.visibility,
+    calendarSourceKey: calendarSourceKey(formData),
   });
   if (groupIds.length > 0) {
     await db.insert(eventGroups).values(groupIds.map((groupId) => ({ eventId: id, groupId })));

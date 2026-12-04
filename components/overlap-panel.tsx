@@ -190,8 +190,10 @@ export function OverlapPanel({
             </li>
           </ul>
           <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-            Unmarked days are not a yes. They mean nobody has logged a booking. A green day means every person in this
-            circle marked themselves free. Shown for {formatMonthDay(from)} – {formatMonthDay(to)}.
+            Unmarked days are not a yes. They mean nobody has logged a booking. A connected calendar counts as booked
+            on any day it has something, and friends only see busy or free — never the event. A green day means every
+            person in this circle marked themselves free and has nothing on a connected calendar. Shown for{" "}
+            {formatMonthDay(from)} – {formatMonthDay(to)}.
           </p>
         </div>
       </div>
