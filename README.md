@@ -6,7 +6,7 @@ Website first. A native app can come later.
 
 ## What you can do
 
-- Sign up and sign in with email and password
+- Sign up and sign in with email and password, or with Google when it is configured
 - Friend requests that both people have to accept
 - Block someone so neither of you sees the other's plans
 - Circles (friend groups) you own, and plans tagged to specific circles or to all friends
@@ -23,7 +23,7 @@ Times are shown in Eastern Time. That matches the New York demo and keeps one cl
 
 - [Next.js](https://nextjs.org) App Router, React, TypeScript, Tailwind CSS
 - [shadcn/ui](https://ui.shadcn.com) on Base UI
-- [Better Auth](https://better-auth.com) for email and password, with sessions stored in Postgres
+- [Better Auth](https://better-auth.com) for email and password, plus Google sign-in when the client keys are set. Sessions are stored in Postgres
 - [Drizzle ORM](https://orm.drizzle.team) and Postgres
 - On Vercel, use [Neon Postgres](https://neon.tech) from the Marketplace. The app talks to it with `pg` on the Node.js runtime, which works with Neon's pooled connection string.
 
@@ -78,21 +78,45 @@ Password for every demo person: `comejoinme`
 | Braden | braden@demo.alongside.test | Japanese Breakfast at Brooklyn Steel |
 | Maya | maya@demo.alongside.test | A work-only gallery opening. She cannot see the Nets game |
 
-The sign-in page can enter any of those with one click.
+On a local `npm run dev` server the sign-in page can enter any of those with one click. That block is hidden when `NODE_ENV` is `production` (the live site, and `next start`), unless `NEXT_PUBLIC_DEMO_MODE=true`. Set `NEXT_PUBLIC_DEMO_MODE=false` to hide it in local dev as well. Next.js inlines `NEXT_PUBLIC_` values at build time, so a production deploy only shows the buttons if the flag was `true` when that deployment was built. The demo sign-in action refuses the request when the buttons are hidden. Production has no seeded demo people; leave the flag unset there.
 
 Try this path: sign in as Victor, open **Japan, sometime next summer**, and look at summer 2027. June 5–6 is a weekend everyone marked free. June 12–13 is booked because of Kieran. Then sign in as Maya and confirm the Nets plan is gone while the Saturday coffee (shared with all friends) is still there.
 
 ## Environment variables
 
-These three are the only variables the app requires. Vercel also sets `VERCEL_URL` on each deployment; when it is present, that host is trusted for sign-in. You do not need to add it yourself.
+These three are the variables the app requires. Vercel also sets `VERCEL_URL` on each deployment; when it is present, that host is trusted for sign-in. You do not need to add it yourself. Google sign-in and the demo buttons read the optional variables below. When the Google keys are missing, the Google button is hidden and email/password still works.
 
 | Name | Required | Purpose |
 | --- | --- | --- |
 | `DATABASE_URL` | Yes | Postgres connection string. On Vercel, use the Neon **pooled** URL (the host contains `-pooler`). The app accepts `sslmode=require` and `channel_binding=require` on that URL. |
 | `BETTER_AUTH_SECRET` | Yes | Long random string. `openssl rand -base64 32` |
-| `BETTER_AUTH_URL` | Yes in production | Public origin, with scheme, and no trailing path. Local: `http://127.0.0.1:43123`. Production: `https://your-domain.vercel.app` or your custom domain. |
+| `BETTER_AUTH_URL` | Yes in production | Public origin, with scheme, and no trailing path. Local: `http://127.0.0.1:43123`. Production: `https://alongside-kohl.vercel.app`. This origin is what Better Auth sends as the OAuth redirect base. |
+| `GOOGLE_CLIENT_ID` | No | Google OAuth web client id. Both this and the secret must be set or the Google button stays hidden. |
+| `GOOGLE_CLIENT_SECRET` | No | Google OAuth web client secret. |
+| `NEXT_PUBLIC_DEMO_MODE` | No | `true` shows the one-click demo accounts even in production. `false` hides them even in local dev. Unset: shown only when `NODE_ENV` is not `production`. |
 
-No other env vars are read. Next.js reads `.env.local` when that file exists. Do not commit it. A `DATABASE_URL` already exported in the shell is what `npm run db:migrate` uses, so a local `.env.local` does not redirect a production migrate.
+Next.js reads `.env.local` when that file exists. Do not commit it. A `DATABASE_URL` already exported in the shell is what `npm run db:migrate` uses, so a local `.env.local` does not redirect a production migrate. `NEXT_PUBLIC_DEMO_MODE` is inlined at build time.
+
+### Google sign-in
+
+In Google Cloud Console, create an OAuth client ID of type **Web application** (APIs & Services → Credentials). The app's callback path is `/api/auth/callback/google`. Register these exactly.
+
+Authorized JavaScript origins:
+
+- `https://alongside-kohl.vercel.app`
+- `http://127.0.0.1:43123`
+- `http://localhost:43123`
+
+Authorized redirect URIs:
+
+- `https://alongside-kohl.vercel.app/api/auth/callback/google`
+- `http://127.0.0.1:43123/api/auth/callback/google`
+
+Local dev uses `BETTER_AUTH_URL=http://127.0.0.1:43123`, so the redirect Google must accept is the `127.0.0.1` URI above. `http://localhost:43123` is listed as a JavaScript origin because the dev server also answers on that host. Add `http://localhost:43123/api/auth/callback/google` as a redirect URI only if you change `BETTER_AUTH_URL` to `http://localhost:43123`.
+
+Put the client id and secret in `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. A new Google user is a normal account: name, email, and avatar when Google sends one, plus the same calendar token the email sign-up creates. If that Google email is already a password account and Google has verified it, the sign-in joins that account instead of creating a second one. An unverified Google email is not linked.
+
+No new database migration is required. Google accounts use the existing `account` table.
 
 ## Deploy with the Vercel CLI
 
@@ -107,7 +131,7 @@ Hobby projects cannot Git-deploy this Origin repo. From the machine that has the
    vercel env add BETTER_AUTH_URL production
    ```
 
-   `DATABASE_URL` here is the pooled Neon URL. `BETTER_AUTH_URL` is the origin you will serve, such as `https://your-project.vercel.app`.
+   `DATABASE_URL` here is the pooled Neon URL. `BETTER_AUTH_URL` for this deployment is `https://alongside-kohl.vercel.app`. Google is optional. When you have the OAuth client, also set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` for Production and redeploy. Until both exist, the site keeps the email and password forms and hides Continue with Google. Leave `NEXT_PUBLIC_DEMO_MODE` unset so the demo people stay off the live site.
 3. Apply the schema. This creates tables on an empty database and, on later runs, applies only new migration files. It does not delete rows and it does not load demo data.
 
    ```bash
@@ -129,7 +153,7 @@ The calendar feed is `https://your-domain/api/cal/<token>`. Each person finds th
 | `npm run db:push` | Local only. Pushes the schema and can drop columns. |
 | `npm run db:seed` | Deletes every user and loads demo data. |
 | `npm run db:setup` | Local demo only: `db:push`, then `db:seed`. |
-| `npm test` | Overlap rules, ICS formatting, and database URL handling |
+| `npm test` | Overlap rules, ICS formatting, database URL handling, and auth flags |
 | `npm run lint` | ESLint |
 
 ## Left for a later version

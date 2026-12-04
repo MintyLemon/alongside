@@ -10,6 +10,7 @@ import {
   listGroups,
 } from "./data";
 import { getDb } from "./db";
+import { isDemoMode } from "./demo-mode";
 import { DEMO_PASSWORD, DEMO_PEOPLE } from "./demo";
 import { eachDay, isValidDate } from "./dates";
 import { eventFields, rangeFields, tripFields, clean } from "./form";
@@ -573,6 +574,7 @@ export async function signInAction(_prev: ActionState, formData: FormData): Prom
 }
 
 export async function signInDemo(formData: FormData) {
+  if (!isDemoMode()) return;
   const email = clean(formData.get("email")).toLowerCase();
   if (!DEMO_PEOPLE.some((person) => person.email === email)) return;
   const { headers } = await import("next/headers");
