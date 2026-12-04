@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: alongside
+      POSTGRES_PASSWORD: alongside
+      POSTGRES_DB: alongside
+    ports:
+      - "5432:5432"
+    volumes:
+      - alongside-pg:/var/lib/postgresql/data
+
+volumes:
+  alongside-pg:

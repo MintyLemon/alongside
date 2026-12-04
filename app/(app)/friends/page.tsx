@@ -1,0 +1,152 @@
+import { Avatar } from "@/components/avatar";
+import { FriendRequestForm, NewCircleForm } from "@/components/extra-forms";
+import { acceptFriend, blockFriend, declineFriend, removeFriend, unblockFriend } from "@/lib/actions";
+import { listFriendEdges, listGroups } from "@/lib/data";
+import { requireUser } from "@/lib/session";
+import Link from "next/link";
+
+export const metadata = { title: "Friends" };
+export const instant = false;
+
+export default async function FriendsPage() {
+  const user = await requireUser();
+  const [edges, groups] = await Promise.all([listFriendEdges(user.id), listGroups(user.id)]);
+  const friends = edges.filter((edge) => edge.status === "accepted");
+  const incoming = edges.filter((edge) => edge.status === "pending" && edge.direction === "incoming");
+  const outgoing = edges.filter((edge) => edge.status === "pending" && edge.direction === "outgoing");
+  const blocked = edges.filter((edge) => edge.status === "blocked" && edge.blockedBy === user.id);
+
+  return (
+    <div className="mx-auto grid max-w-3xl gap-8">
+      <header>
+        <h1 className="font-display text-5xl leading-none">Friends</h1>
+        <p className="mt-3 max-w-xl text-muted-foreground">
+          You both have to say yes before a plan is shared. Circles are how you keep a fringe friend from seeing
+          everything. Blocking hides someone in both directions.
+        </p>
+      </header>
+      {incoming.length > 0 ? (
+        <section className="grid gap-2">
+          <h2 className="font-display text-3xl">Waiting on you</h2>
+          {incoming.map((edge) => (
+            <div key={edge.friendshipId} className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-card px-4 py-3">
+              <PersonLine name={edge.person.name} city={edge.person.city} />
+              <div className="flex gap-2">
+                <form action={acceptFriend}>
+                  <input type="hidden" name="id" value={edge.friendshipId} />
+                  <button type="submit" className="rounded-full bg-foreground px-3 py-1.5 text-sm text-background">
+                    Accept
+                  </button>
+                </form>
+                <form action={declineFriend}>
+                  <input type="hidden" name="id" value={edge.friendshipId} />
+                  <button type="submit" className="rounded-full border border-border px-3 py-1.5 text-sm">
+                    Decline
+                  </button>
+                </form>
+              </div>
+            </div>
+          ))}
+        </section>
+      ) : null}
+      <section className="grid gap-3">
+        <h2 className="font-display text-3xl">Your people</h2>
+        {friends.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No one yet. Ask with the email they used to sign up.</p>
+        ) : (
+          friends.map((edge) => (
+            <div key={edge.friendshipId} className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-border bg-card px-4 py-3">
+              <PersonLine name={edge.person.name} city={edge.person.city} />
+              <div className="flex gap-3 text-sm">
+                <form action={blockFriend}>
+                  <input type="hidden" name="userId" value={edge.person.id} />
+                  <button type="submit" className="text-muted-foreground hover:text-foreground">
+                    Block
+                  </button>
+                </form>
+                <form action={removeFriend}>
+                  <input type="hidden" name="userId" value={edge.person.id} />
+                  <button type="submit" className="text-muted-foreground hover:text-foreground">
+                    Remove
+                  </button>
+                </form>
+              </div>
+            </div>
+          ))
+        )}
+      </section>
+      <section className="rounded-3xl border border-border bg-card p-4">
+        <h2 className="font-display text-3xl">Add someone</h2>
+        <div className="mt-4">
+          <FriendRequestForm />
+        </div>
+        {outgoing.length > 0 ? (
+          <ul className="mt-4 grid gap-2 text-sm text-muted-foreground">
+            {outgoing.map((edge) => (
+              <li key={edge.friendshipId} className="flex items-center justify-between">
+                <span>Waiting on {edge.person.name}</span>
+                <form action={declineFriend}>
+                  <input type="hidden" name="id" value={edge.friendshipId} />
+                  <button type="submit" className="text-xs">
+                    Cancel
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+      <section className="grid gap-3">
+        <h2 className="font-display text-3xl">Circles</h2>
+        {groups.length === 0 ? (
+          <p className="text-sm text-muted-foreground">A circle is a list you can tag a plan to. Close friends, church, the soccer parents.</p>
+        ) : (
+          <ul className="grid gap-2">
+            {groups.map((group) => (
+              <li key={group.id}>
+                <Link href={`/groups/${group.id}`} className="flex items-center justify-between rounded-3xl border border-border bg-card px-4 py-3">
+                  <span>
+                    <span className="block font-medium">{group.name}</span>
+                    <span className="text-sm text-muted-foreground">
+                      {group.members.length === 0 ? "Just you" : group.members.map((member) => member.name).join(", ")}
+                    </span>
+                  </span>
+                  <span className="text-sm text-primary">Open</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        <NewCircleForm friends={friends.map((edge) => ({ id: edge.person.id, name: edge.person.name }))} />
+      </section>
+      {blocked.length > 0 ? (
+        <section className="grid gap-2">
+          <h2 className="font-display text-3xl">Blocked</h2>
+          {blocked.map((edge) => (
+            <div key={edge.friendshipId} className="flex items-center justify-between rounded-3xl bg-card px-4 py-3">
+              <PersonLine name={edge.person.name} city={edge.person.city} />
+              <form action={unblockFriend}>
+                <input type="hidden" name="userId" value={edge.person.id} />
+                <button type="submit" className="text-sm">
+                  Unblock
+                </button>
+              </form>
+            </div>
+          ))}
+        </section>
+      ) : null}
+    </div>
+  );
+}
+
+function PersonLine({ name, city }: { name: string; city: string | null }) {
+  return (
+    <span className="flex items-center gap-3">
+      <Avatar name={name} />
+      <span>
+        <span className="block text-sm font-medium">{name}</span>
+        {city ? <span className="block text-xs text-muted-foreground">{city}</span> : null}
+      </span>
+    </span>
+  );
+}
